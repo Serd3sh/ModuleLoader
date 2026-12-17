@@ -1,0 +1,16 @@
+{
+	"compilerOptions": {
+		"outDir": "./dist",
+		"moduleResolution": "node16",
+		"module": "node20",
+		"target": "es2024",
+		"strict": true,
+		"rootDir": "./src",
+		"types": ["node"],
+		"declaration": true,
+		"declarationDir": "./dist/types"
+	},
+	"include": [
+		"./src"
+	]
+}

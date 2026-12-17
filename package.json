@@ -1,0 +1,25 @@
+{
+  "name": "module-loader",
+  "version": "1.1.0",
+  "main": "./dist/index.js",
+  "author": "Serdesh",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "prepack": "for %f in (module-loader-*.*.*.tgz) do (del \"%f\") & rd /s /q .\\dist 2> nul & tsc"
+  },
+  "exports": {
+    "import": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "require": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@types/node": "^26.6.11",
+    "node": "^27.0.0-alpha.0.1.1"
+  },
+  "files": ["./dist/**/*", "./src/**/*"]
+}
