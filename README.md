@@ -3,7 +3,7 @@ Legend:
 - `[L]` (local) - contextual functions, can be imported only from `useContext` (see below)
 - `[C]` (class) - decorator can be applied to class only
 - `[M]` (method) - decorator can be applied to method only
-- `[P]` (poperty) - decorator can be applied to property only
+- `[P]` (property) - decorator can be applied to property only
 
 Example: `[GM]` - non contextual decorator that can be applied to methods only
 
