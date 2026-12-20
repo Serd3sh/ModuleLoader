@@ -1,4 +1,5 @@
 import { type Context, type Metadata, Role } from './types';
+import { debug } from './logger';
 
 function requireMetadata<T extends DecoratorContext>(ctx: T): Metadata {
 	if (!ctx.metadata) throw new Error("Unable to use decorators: metadata is not available")
@@ -11,6 +12,7 @@ export const Standalone: Context["Standalone"] = function(context, ctor, ctx) {
 	if (meta.role == Role.Dependant)
 		throw new Error("Conflict: Standalone and DependsOn are used together")
 
+	debug(`marking ${ctx.name} as standalone`)
 	meta.role = Role.Standalone
 	context.modules.push({obj: ctor, deps: new Set()})
 	context.relation.push({obj: ctor, deps: new Set()})
@@ -24,6 +26,7 @@ export const DependsOn: Context["DependsOn"] = function(context, ...modules) {
 			throw new Error("Conflict: Standalone and DependsOn used together")
 		meta.role = Role.Dependant
 		
+		debug(`marking ${ctx.name} as dependant`)
 		let entry = context.modules.find(mod => mod.obj == ctor)
 		let relationEntry = context.relation.find(mod => mod.obj == ctor)
 		if (!entry) {
@@ -33,11 +36,13 @@ export const DependsOn: Context["DependsOn"] = function(context, ...modules) {
 			context.relation.push(relationEntry)
 		}
 		modules.forEach((v) => {entry.deps.add(v); relationEntry?.deps.add(v)})
+
 	}
 }
 
 export const Static = function(target: any, context: ClassDecoratorContext) {
 	const meta = requireMetadata(context)
+	debug(`marking ${context.name} as standalone`)
 	meta.static = {
 		...meta.static,
 		class: true

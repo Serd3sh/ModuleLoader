@@ -1,7 +1,10 @@
 export const MetaSymbol = (Symbol as SymbolConstructor & { metadata: symbol | undefined }).metadata ??= Symbol('Symbol.metadata')
-export enum Role { Standalone, Dependant }
-export type NoParamsContextDecorator = (context: ContextStore, ctor: any, ctx: ClassDecoratorContext) => void
 
+export enum Role { 
+	Standalone, Dependant 
+}
+
+export type NoParamsContextDecorator = (context: ContextStore, ctor: any, ctx: ClassDecoratorContext) => void
 export type InitCallback = (className: string, object: unknown) => void
 export type NoParamsDecorator = (ctor: any, ctx: ClassDecoratorContext) => void
 

@@ -1,3 +1,4 @@
+import { debug } from "./logger"
 import { type Context, MetaSymbol, Role } from "./types"
 
 const UNSET_RESULT = Symbol("module-loader.internal.unset-result")
@@ -11,43 +12,49 @@ export const initialize: Context["initialize"] = async function(context, onInit)
 	while (context.modules.length > 0) {
 		if (++i == 1000) throw new Error("loop")
 
-		const current = context.modules[targetIdx].obj.name
+		const obj = context.modules[targetIdx].obj
 		const meta = context.modules[targetIdx].obj[MetaSymbol]
-		if (stack.some(dep => dep == current)) {
-			throw new Error(`Dependency loop detected with "${current}" object. Stack: [${stack.join(', ')}]`)
+		if (stack.some(dep => dep == obj.name)) {
+			throw new Error(`Dependency loop detected with "${obj.name}" object. Stack: [${stack.join(', ')}]`)
 		}
 
 		if (context.modules[targetIdx].deps.size > 0) {
 			const nextDep = context.modules[targetIdx].deps.values().next().value
 			targetIdx = context.modules.findIndex(dep => dep.obj.name == nextDep)
 			if (targetIdx == -1)
-				throw new Error(`${current}: Dependency "${nextDep}" not found`)
-			stack.push(current)
+				throw new Error(`${obj.name}: Dependency "${nextDep}" not found`)
+			stack.push(obj.name)
 			continue
 		}
 
-		initialized[current] = UNSET_RESULT
+		initialized[obj.name] = UNSET_RESULT
 
+		debug(`initializing ${obj.name}`)
 		if (meta?.static?.initMethod) {
+			debug(`running init: ${obj.name}.${meta.static.initMethod.toString()}`)
 			// @ts-ignore
 			const initResult = await context.modules[targetIdx].obj[meta.static.initMethod]()
-			if (meta.static.useStaticInitResult)
-				initialized[current] = initResult 
+			if (meta.static.useStaticInitResult) {
+				debug(`storing init result`)
+				initialized[obj.name] = initResult 
+			}
 		}
 
-		if (initialized[current] === UNSET_RESULT) {
-			initialized[current] = meta?.static?.class 
+		if (initialized[obj.name] === UNSET_RESULT) {
+			debug(`storing class as class(T)/instance(F): ${Boolean(meta?.static?.class)}`)
+			initialized[obj.name] = meta?.static?.class 
 				? context.modules[targetIdx].obj 
 				: new context.modules[targetIdx].obj()
 		}
 
-		onInit?.(current, initialized[current])
+		onInit?.(obj.name, initialized[obj.name])
 
 		for (const mod of context.modules)
-			mod.deps.delete(current)
+			mod.deps.delete(obj.name)
 		context.modules.splice(targetIdx, 1)
 		targetIdx = 0
 		stack.splice(0)
+		debug('initialized')
 	}
 	return initialized
 }
