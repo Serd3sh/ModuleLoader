@@ -1,18 +1,8 @@
-import { type Context, type Metadata, Role } from "./typesInternal"
+import { type Context, type Metadata, Role } from './types';
 
 function requireMetadata<T extends DecoratorContext>(ctx: T): Metadata {
 	if (!ctx.metadata) throw new Error("Unable to use decorators: metadata is not available")
 	return ctx.metadata
-}
-
-export const Dynamic: Context["Dynamic"] = function(context, ctor, ctx) {
-	const meta = requireMetadata(ctx)
-	meta.asStatic = false
-}
-
-export const Static: Context["Static"] = function(context, ctor, ctx) {
-	const meta = requireMetadata(ctx)
-	meta.asStatic = true
 }
 
 export const Standalone: Context["Standalone"] = function(context, ctor, ctx) {
@@ -44,6 +34,37 @@ export const DependsOn: Context["DependsOn"] = function(context, ...modules) {
 		}
 		modules.forEach((v) => {entry.deps.add(v); relationEntry?.deps.add(v)})
 	}
+}
+
+export const Static = function(target: any, context: ClassDecoratorContext) {
+	const meta = requireMetadata(context)
+	meta.static = {
+		...meta.static,
+		class: true
+	}
+}
+
+function staticInitBody(useResult: boolean, target: any, context: ClassMethodDecoratorContext) {
+	const meta = requireMetadata(context)
+	if (!context.static) throw new Error("StaticInitializer must be static method")
+
+	meta.static = {
+		...meta.static,
+		initMethod: context.name,
+		useStaticInitResult: useResult
+	}
+}
+
+export function StaticInitializer(useResult?: boolean): (target: any, context: ClassMethodDecoratorContext) => void;
+export function StaticInitializer(target: any, context: ClassMethodDecoratorContext): void;
+export function StaticInitializer(
+  targetOrUseResult: any,
+  context?: ClassMethodDecoratorContext
+): void | ((target: any, context: ClassMethodDecoratorContext) => void) {
+  if (typeof targetOrUseResult === "boolean" || targetOrUseResult === undefined) {
+    return staticInitBody.bind(null, targetOrUseResult ?? false);
+  }
+  staticInitBody(false, targetOrUseResult, context!);
 }
 
 export function Describe(...lines: string[]) {

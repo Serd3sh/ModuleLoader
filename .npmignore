@@ -1,0 +1,8 @@
+node_modules
+scripts
+src
+.gitignore
+.npmignore
+test.ts
+package-lock.json
+**/*.tgz

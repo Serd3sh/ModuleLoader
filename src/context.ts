@@ -1,11 +1,10 @@
-import { DependsOn, Dynamic, Standalone, Static } from "./decorators"
+import { DependsOn, Standalone } from "./decorators"
 import { initialize, buildFlowchart, buildClassDiagram } from "./contextMethods"
-import type { Context } from "./types"
-import type { ContextStore, Context as InternalContext } from "./typesInternal"
+import type { Context, ContextStore, PublicContext } from "./types"
 
 const contexts: Record<string, ContextStore> = {}
 const EXTERNAL_METHODS = [ 
-	Standalone, DependsOn, Static, Dynamic,
+	Standalone, DependsOn,
 	initialize, buildFlowchart, buildClassDiagram 
 ]
 
@@ -14,15 +13,15 @@ export function useContext(name: string = "GLOBAL") {
 
 	if (!contextStore) {
 		contextStore = contexts[name] = {
-			context: {} as InternalContext, 
+			context: {} as Context, 
 			modules: [], 
 			relation: []
 		}
 
 		contexts[name].context = Object.fromEntries(
 			[ ...EXTERNAL_METHODS ].map((method: any) => [ method.name, method.bind(undefined, contexts[name]) ])
-		) as any as InternalContext
+		) as any as Context
 	}
 
-	return contextStore.context as any as Context
+	return contextStore.context as any as PublicContext
 }

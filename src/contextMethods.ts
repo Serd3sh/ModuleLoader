@@ -1,6 +1,8 @@
-import { type Context, MetaSymbol, Role } from "./typesInternal"
+import { type Context, MetaSymbol, Role } from "./types"
 
-export const initialize: Context["initialize"] = function(context, onInit) {
+const UNSET_RESULT = Symbol("module-loader.internal.unset-result")
+
+export const initialize: Context["initialize"] = async function(context, onInit) {
 	const stack: string[] = []
 	const initialized: Record<string, unknown> = {}
 	let targetIdx = 0
@@ -24,7 +26,21 @@ export const initialize: Context["initialize"] = function(context, onInit) {
 			continue
 		}
 
-		initialized[current] = meta?.asStatic ? context.modules[targetIdx].obj : new context.modules[targetIdx].obj()
+		initialized[current] = UNSET_RESULT
+
+		if (meta?.static?.initMethod) {
+			// @ts-ignore
+			const initResult = await context.modules[targetIdx].obj[meta.static.initMethod]()
+			if (meta.static.useStaticInitResult)
+				initialized[current] = initResult 
+		}
+
+		if (initialized[current] === UNSET_RESULT) {
+			initialized[current] = meta?.static?.class 
+				? context.modules[targetIdx].obj 
+				: new context.modules[targetIdx].obj()
+		}
+
 		onInit?.(current, initialized[current])
 
 		for (const mod of context.modules)
